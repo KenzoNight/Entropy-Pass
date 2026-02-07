@@ -1,27 +1,21 @@
-import { GenerationResult } from '../types';
-
-export interface HistoryEntry {
-  password: string;
-  strength: GenerationResult['strength'];
-  timestamp: Date;
-}
+import { HistoryEntry, StrengthResult } from '../types';
 
 export class HistoryManager {
   private history: HistoryEntry[] = [];
-  private readonly MAX_SIZE = 5;
+  private readonly MAX_HISTORY = 5;
 
-  add(password: string, strength: GenerationResult['strength']): void {
+  add(password: string, strength: StrengthResult): void {
     const entry: HistoryEntry = {
       password,
       strength,
-      timestamp: new Date(),
+      timestamp: Date.now(),
     };
 
     this.history.unshift(entry);
 
-    // Keep only last 5
-    if (this.history.length > this.MAX_SIZE) {
-      this.history = this.history.slice(0, this.MAX_SIZE);
+    // Keep only the last N entries
+    if (this.history.length > this.MAX_HISTORY) {
+      this.history = this.history.slice(0, this.MAX_HISTORY);
     }
   }
 
@@ -34,5 +28,4 @@ export class HistoryManager {
   }
 }
 
-// Singleton instance
 export const historyManager = new HistoryManager();
