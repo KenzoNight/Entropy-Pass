@@ -152,7 +152,7 @@ MIT License - see [LICENSE](LICENSE) file for details
 
 ## 📧 Support
 
-For help with the app, contact **kenzonight** on Discord.
+For help with the app, contact **kenzonight.** on Discord.
 
 If you encounter bugs, please [open an issue](../../issues).
 
