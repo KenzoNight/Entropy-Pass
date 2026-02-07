@@ -84,6 +84,21 @@ npm run tauri dev
 ```bash
 # Build for production
 npm run tauri build
+
+# Output will be in:
+# - src-tauri/target/release/entropy-pass.exe (portable)
+# - src-tauri/target/release/bundle/msi/ (installer)
+```
+
+### Testing
+
+```bash
+# Run Rust tests
+cd src-tauri
+cargo test
+
+# Run frontend tests
+npm test
 ```
 
 ## 📁 Project Structure
@@ -92,19 +107,32 @@ npm run tauri build
 entropy-pass/
 ├── src/                    # React frontend
 │   ├── components/         # UI components
+│   │   ├── StrengthMeter.tsx
+│   │   ├── HistoryPanel.tsx
+│   │   └── ThemeToggle.tsx
 │   ├── services/          # Frontend services
+│   │   ├── ClipboardManager.ts
+│   │   ├── HistoryManager.ts
+│   │   └── ThemeManager.ts
 │   ├── types/             # TypeScript types
 │   └── App.tsx            # Main app component
 ├── src-tauri/             # Rust backend
-│   ├── entropy/       # Entropy collection
-│   ├── generator/     # Password generation
-│   ├── strength/      # Strength calculation
-│   └── commands.rs    # Tauri commands
+│   └── src/
+│       ├── entropy/       # Entropy collection
+│   │   ├── collector.rs
+│   │   └── csprng.rs
+│       ├── generator/     # Password generation
+│   │   ├── password.rs
+│   │   └── memorable.rs
+│       ├── strength/      # Strength calculation
+│   │   └── calculator.rs
+│       └── commands.rs    # Tauri commands
+└── .kiro/specs/           # Project specifications
 ```
 
 ## 🤝 Contributing
 
-Contributions welcome!
+Contributions welcome! Please read the spec documents in `.kiro/specs/entropy-pass/` for implementation details.
 
 1. Fork the repository
 2. Create your feature branch (`git checkout -b feature/amazing-feature`)
@@ -116,6 +144,18 @@ Contributions welcome!
 
 MIT License - see [LICENSE](LICENSE) file for details
 
+## 🙏 Acknowledgments
+
+- [EFF Diceware Word List](https://www.eff.org/deeplinks/2016/07/new-wordlists-random-passphrases) for memorable passwords
+- [Tauri](https://tauri.app/) for the amazing desktop framework
+- [Rust](https://www.rust-lang.org/) for secure backend implementation
+
+## 📧 Support
+
+For help with the app, contact **kenzonight** on Discord.
+
+If you encounter bugs, please [open an issue](../../issues).
+
 ---
 
-**Made with ❤️ for password security**
+**Made with  for password security**
