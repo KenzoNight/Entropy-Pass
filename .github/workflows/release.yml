@@ -1,0 +1,73 @@
+name: Release
+
+# Releases a version once: when the version in src-tauri/tauri.conf.json has no release yet (bump it,
+# push to master), or by hand from the Actions tab. Builds the files RELEASE.md lists (the .msi and NSIS
+# installers and the portable entropy-pass.exe) and uses that version's CHANGELOG.md section as the notes.
+on:
+  push:
+    branches: [master]
+    paths-ignore: ["**.md", "LICENSE"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.check.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(jq -r .version src-tauri/tauri.conf.json)
+          # v0.1 is the hand-made release of 0.1.0.
+          for tag in "v$version" "v${version%.0}"; do
+            if gh release view "$tag" -R "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+              echo "$tag is already released, nothing to do."
+              exit 0
+            fi
+          done
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+  release:
+    needs: version
+    if: needs.version.outputs.version
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # tags, for the change list when CHANGELOG.md has no section
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+      - run: npm ci
+      - run: npm run tauri build
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          awk -v head="## [$VERSION]" 'index($0, head) == 1 { found = 1; next } /^## \[|^\[[^]]*\]: / { found = 0 } found' CHANGELOG.md > notes.md
+          if ! grep -q '[^[:space:]]' notes.md; then
+            last=$(git tag --list 'v*' --sort=-v:refname | head -n 1)
+            git log --no-merges --format='- %s' ${last:+"$last..HEAD"} > notes.md
+          fi
+          gh release create "v$VERSION" --target "$GITHUB_SHA" --title "Entropy-Pass v$VERSION" --notes-file notes.md \
+            src-tauri/target/release/entropy-pass.exe src-tauri/target/release/bundle/msi/*_${VERSION}_*.msi \
+            src-tauri/target/release/bundle/nsis/*_${VERSION}_*.exe
